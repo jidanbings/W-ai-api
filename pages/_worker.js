@@ -1820,7 +1820,13 @@ async function callOpenAICompatibleAPI(cfPayload, env, stream, originalModel, pr
 			// 用本地副本而非直接改 cfPayload，避免 CF 的上下文钳制污染后续外部服务商
 			const cfRequestPayload = { ...cfPayload };
 			// CF 端点通常不接受数组 content，发之前归一化为字符串（外部池不需要，省 CPU）
-			if (cfRequestPayload.messages) cfRequestPayload.messages = normalizeMessageContent(cfRequestPayload.messages);
+			// 同时规范化消息顺序：system 必须置顶且唯一，否则部分模型直接报
+			// "System message must be at the beginning"
+			if (cfRequestPayload.messages) {
+				cfRequestPayload.messages = normalizeMessageOrder(
+					normalizeMessageContent(cfRequestPayload.messages)
+				);
+			}
 			cfRequestPayload.max_tokens = await resolveMaxTokens(env, cfModel, cfRequestPayload.messages, cfRequestPayload.max_tokens);
 			try {
 				const t0 = Date.now();
@@ -1925,7 +1931,12 @@ async function callOpenAICompatibleAPI(cfPayload, env, stream, originalModel, pr
 				}
 				// 同样按上下文窗口计算安全的 max_tokens，保证不超窗口且默认输出不被截断
 				// Binding 不接受数组 content，发之前归一化为字符串（外部池不需要，省 CPU）
-				if (bindingPayload.messages) bindingPayload.messages = normalizeMessageContent(bindingPayload.messages);
+				// 同样需要规范化消息顺序（system 置顶且唯一）
+				if (bindingPayload.messages) {
+					bindingPayload.messages = normalizeMessageOrder(
+						normalizeMessageContent(bindingPayload.messages)
+					);
+				}
 				bindingPayload.max_tokens = await resolveMaxTokens(env, cfModel, bindingPayload.messages, bindingPayload.max_tokens);
 				if (Object.keys(bindingPayload).length === 0) {
 					bindingPayload.messages = cfPayload.messages || [];
@@ -2306,6 +2317,53 @@ function isModelEnabled(enabledModels, path, modelData) {
 	return true; // 未显式配置 → 默认启用
 }
 
+// 规范化消息顺序，使其满足多数模型模板的硬性要求：
+//   1. system 必须位于最前面（Cloudflare 部分模型报 "System message must be at the beginning"）
+//   2. 多条 system 合并为一条
+//   3. 首条非 system 消息必须是 user —— 若是 assistant，前面补一条占位 user
+//   4. 丢弃空 content 的无意义消息
+// 只在发送给 Cloudflare 前调用；外部服务商原样透传，避免改变其语义。
+function normalizeMessageOrder(messages) {
+	if (!Array.isArray(messages)) return messages;
+
+	// 第一步：合并所有 system，并收集非 system 消息
+	const systems = [];
+	const rest = [];
+	for (const msg of messages) {
+		if (!msg || !msg.role) continue;
+
+		if (msg.role === 'system') {
+			let text;
+			if (typeof msg.content === 'string') text = msg.content;
+			else if (Array.isArray(msg.content)) {
+				text = msg.content.filter(p => p && p.type === 'text').map(p => p.text || '').join('');
+			} else text = msg.content == null ? '' : String(msg.content);
+			if (text && text.trim()) systems.push(text);
+			continue;
+		}
+
+		// 丢弃 content 为空且无 tool_calls 的消息
+		const hasContent = msg.content != null && String(msg.content).length > 0;
+		const hasToolCalls = Array.isArray(msg.tool_calls) && msg.tool_calls.length > 0;
+		if (!hasContent && !hasToolCalls) continue;
+
+		rest.push(msg);
+	}
+
+	const out = [];
+	if (systems.length > 0) {
+		out.push({ role: 'system', content: systems.join('\n\n') });
+	}
+
+	// 首条非 system 必须是 user；若为 assistant，补一条占位 user
+	if (rest.length > 0 && rest[0].role === 'assistant') {
+		out.push({ role: 'user', content: '_' });
+	}
+
+	out.push(...rest);
+	return out;
+}
+
 // 标准化消息内容格式：将数组格式的 content 转换为纯字符串
 // 很多 Agent 框架（如 Dify、Flowise）发送 content 为 [{type: "text", text: "..."}] 格式
 function normalizeMessageContent(messages) {
@@ -2650,19 +2708,10 @@ function convertAnthropicToOpenAI(anthropicBody) {
 		}
 	}
 
-	// 确保第一条消息是 user（OpenAI 要求第一条消息必须是 user 或 system）
-	// 如果第一条是 assistant（来自 Anthropic 的多轮 tool calling），在它前面插入一条占位 user 消息
-	const firstNonSystemMsg = openaiMessages.find(m => m.role !== 'system');
-	if (firstNonSystemMsg && firstNonSystemMsg.role === 'assistant') {
-		// 找到 system 消息后的位置，插入一条空的 user 消息
-		const systemCount = openaiMessages.filter(m => m.role === 'system').length;
-		openaiMessages.splice(systemCount, 0, {
-			role: 'user',
-			content: '_'
-		});
-	}
-
-	openaiBody.messages = openaiMessages;
+	// 规范化消息顺序：system 置顶且合并为一条，首条非 system 必须是 user。
+	// 这段逻辑与发往 Cloudflare 前的处理一致，确保中转到严格模型（如 qwen3.8-27b）时不报
+	// "System message must be at the beginning"。
+	openaiBody.messages = normalizeMessageOrder(openaiMessages);
 
 	// tools 字段转换：Anthropic 格式 → OpenAI 格式
 	if (anthropicBody.tools && Array.isArray(anthropicBody.tools)) {
