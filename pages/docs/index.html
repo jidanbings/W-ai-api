@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文档中心 - W-ai-api</title>
+<link rel="icon" href="/web.ico">
+<script>
+(function(){
+  var t = localStorage.getItem('theme');
+  document.documentElement.setAttribute('data-theme', t || 'light');
+})();
+</script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --sidebar-bg: #f2f6fc;
+    --sidebar-border: #dbe4f0;
+    --sidebar-text: #334155;
+    --sidebar-text-hover: #1d4ed8;
+    --sidebar-text-active: #1d4ed8;
+    --sidebar-hover-bg: #e8eef8;
+    --sidebar-active-bg: #dbe7ff;
+    --sidebar-group-title: #2563eb;
+    --sidebar-width: 260px;
+
+    --bg: #ffffff;
+    --heading: #111827;
+    --text: #1f2937;
+    --text-secondary: #4b5563;
+    --text-muted: #9ca3af;
+    --accent: #2563eb;
+    --accent-deep: #1d4ed8;
+    --accent-hover: #1d4ed8;
+    --border: #e5e7eb;
+    --code-bg: #f3f4f6;
+    --accent-soft: #eff6ff;
+  }
+
+  [data-theme="dark"] {
+    --sidebar-bg: #0f1420;
+    --sidebar-border: #1c2536;
+    --sidebar-text: #94a3b8;
+    --sidebar-text-hover: #93c5fd;
+    --sidebar-text-active: #93c5fd;
+    --sidebar-hover-bg: #16203a;
+    --sidebar-active-bg: #17294d;
+    --sidebar-group-title: #60a5fa;
+
+    --bg: #0b0d11;
+    --heading: #f3f4f6;
+    --text: #d1d5db;
+    --text-secondary: #9ca3af;
+    --text-muted: #6b7280;
+    --accent: #3b82f6;
+    --accent-deep: #60a5fa;
+    --accent-hover: #60a5fa;
+    --border: #262a33;
+    --code-bg: #16181d;
+    --accent-soft: #121c2e;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    min-height: 100vh;
+    display: flex;
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { color: var(--accent-hover); }
+
+  /* ===== Topbar ===== */
+  .topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 52px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 20px;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .topbar-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    padding-left: 8px;
+  }
+  .topbar-back {
+    margin-right: auto;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    padding-left: 8px;
+    transition: color 0.2s;
+  }
+  .topbar-back:hover { color: var(--accent); }
+  .theme-toggle {
+    background: none;
+    border: none;
+    cursor: pointer;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    color: var(--text-secondary);
+    transition: all 0.2s;
+  }
+  .theme-toggle:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .theme-toggle svg {
+    width: 18px;
+    height: 18px;
+  }
+  [data-theme="light"] .icon-sun { display: none; }
+  [data-theme="dark"] .icon-moon { display: none; }
+
+  /* ===== Sidebar ===== */
+  .sidebar {
+    position: fixed;
+    top: 52px;
+    left: 0;
+    width: var(--sidebar-width);
+    height: calc(100vh - 52px);
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--sidebar-border);
+    overflow-y: auto;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .sidebar-brand {
+    padding: 24px 24px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--sidebar-border);
+  }
+  .brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #2563eb, #60a5fa);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .sidebar-brand a {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent-deep);
+    letter-spacing: -0.3px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sidebar-brand a:hover { color: var(--accent-deep); }
+  .sidebar-brand small {
+    font-size: 12px;
+    color: var(--sidebar-group-title);
+    font-weight: 400;
+  }
+
+  .sidebar-nav {
+    padding: 8px 0;
+    flex: 1;
+  }
+  .nav-group-title {
+    padding: 16px 24px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sidebar-group-title);
+    letter-spacing: 0.3px;
+  }
+  .nav-group a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 24px;
+    font-size: 14px;
+    color: var(--sidebar-text);
+    text-decoration: none;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .nav-group a .nav-icon {
+    font-size: 13px;
+    width: 18px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .nav-group a:hover {
+    color: var(--sidebar-text-hover);
+    background: var(--sidebar-hover-bg);
+  }
+  .nav-group a.active {
+    color: var(--sidebar-text-active);
+    background: var(--sidebar-active-bg);
+    border-left-color: var(--sidebar-text-active);
+    font-weight: 500;
+  }
+
+  /* ===== Main ===== */
+  .main {
+    margin-left: var(--sidebar-width);
+    flex: 1;
+    min-height: 100vh;
+  }
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 56px 48px 100px;
+  }
+
+  /* ===== Doc Hero ===== */
+  .doc-hero {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 42px 40px;
+    margin-bottom: 40px;
+    background:
+      radial-gradient(1100px 420px at 8% -10%, rgba(37,99,235,0.16), transparent 60%),
+      radial-gradient(800px 380px at 100% 20%, rgba(96,165,250,0.12), transparent 55%),
+      linear-gradient(180deg, var(--code-bg), transparent);
+  }
+  .doc-hero::after {
+    content: "";
+    position: absolute;
+    right: -70px;
+    top: -100px;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(37,99,235,0.18), transparent 70%);
+  }
+  .hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid rgba(37,99,235,0.22);
+    padding: 5px 13px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+  }
+  .hero-kicker .badge-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: docPulse 2s infinite;
+  }
+  .doc-hero h1 {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 12px;
+    color: var(--heading);
+  }
+  .doc-hero p {
+    font-size: 15px;
+    color: var(--text-secondary);
+    max-width: 600px;
+    margin: 0;
+  }
+  .doc-hero .hero-api {
+    margin-top: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 13.5px;
+    color: var(--text);
+  }
+  .doc-hero .hero-api .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 0 3px rgba(34,197,94,0.15);
+  }
+
+  /* ===== Doc grid ===== */
+  .doc-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .doc-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 22px 22px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--bg);
+    text-decoration: none;
+    color: var(--text);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(20px);
+    animation: docRise 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .doc-item:nth-child(1) { animation-delay: 0.05s; }
+  .doc-item:nth-child(2) { animation-delay: 0.1s; }
+  .doc-item:nth-child(3) { animation-delay: 0.15s; }
+  .doc-item:nth-child(4) { animation-delay: 0.2s; }
+  .doc-item::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: linear-gradient(180deg, #2563eb, #60a5fa);
+    transform: scaleY(0);
+    transform-origin: bottom;
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .doc-item:hover::after { transform: scaleY(1); }
+  .doc-item:hover {
+    border-color: var(--accent);
+    box-shadow: 0 10px 24px rgba(37,99,235,0.12);
+    transform: translateY(-3px);
+    color: var(--text);
+  }
+  .doc-item .doc-left { display: flex; align-items: center; gap: 16px; min-width: 0; }
+  .doc-item .doc-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    font-size: 22px;
+    flex-shrink: 0;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .doc-item:hover .doc-icon {
+    background: linear-gradient(135deg, #2563eb, #60a5fa);
+    transform: scale(1.06) rotate(-4deg);
+  }
+  .doc-item .doc-title { font-size: 16px; font-weight: 600; color: var(--heading); }
+  .doc-item:hover .doc-title { color: var(--accent); }
+  .doc-item .doc-desc { font-size: 13px; color: var(--text-secondary); margin-top: 3px; line-height: 1.6; }
+  .doc-item .doc-arrow {
+    color: var(--text-muted);
+    font-size: 15px;
+    flex-shrink: 0;
+    margin-left: auto;
+    transition: transform 0.2s, color 0.2s;
+  }
+  .doc-item:hover .doc-arrow { color: var(--accent); transform: translateX(3px); }
+
+  @keyframes docRise { to { opacity: 1; transform: none; } }
+  @keyframes docPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  /* ===== About ===== */
+  .about {
+    margin-top: 40px;
+    padding: 26px 28px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--code-bg);
+  }
+  .about h2 {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: var(--heading);
+  }
+  .about p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+    max-width: 720px;
+  }
+  .about p:last-of-type { margin-bottom: 0; }
+  .about code {
+    background: var(--bg);
+    color: var(--accent-deep);
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  }
+  [data-theme="dark"] .about code { color: #93c5fd; }
+
+  /* ===== Footer ===== */
+  .site-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    padding: 14px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .site-footer a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .site-footer a:hover { color: var(--accent); }
+  .site-footer svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* ===== Mobile ===== */
+  .menu-toggle { display: none; }
+  .sidebar-overlay { display: none; }
+  @media (max-width: 768px) {
+    .topbar { padding-left: 8px; }
+    .menu-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      background: none;
+      border: none;
+      border-radius: 8px;
+      font-size: 17px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .menu-toggle:hover { background: var(--accent-soft); }
+    .sidebar {
+      transform: translateX(-100%);
+      transition: transform 0.25s ease;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-overlay.open {
+      display: block;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 99;
+    }
+    .main { margin-left: 0; }
+    .container { padding: 56px 24px 90px; }
+    .doc-list { grid-template-columns: 1fr; }
+    .doc-hero h1 { font-size: 26px; }
+    .doc-hero { padding: 30px 24px; }
+    .doc-hero .hero-api { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="menu-toggle" onclick="toggleSidebar()" aria-label="菜单">☰</button>
+  <a class="topbar-back" href="/">← 返回首页</a>
+  <span class="topbar-title">文档中心</span>
+  <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="切换主题">
+    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+    </svg>
+    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </button>
+</header>
+<div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <a href="/docs/"><span class="brand-mark">W</span>W-ai-api</a>
+    <small>文档</small>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-group-title">快速开始</div>
+    <div class="nav-group">
+      <a href="/docs/api-guide"><span class="nav-icon">🔌</span>API 调用指南</a>
+      <a href="/docs/pricing"><span class="nav-icon">💰</span>模型定价</a>
+    </div>
+    <div class="nav-group-title">使用指南</div>
+    <div class="nav-group">
+      <a href="/docs/cc-switch-guide"><span class="nav-icon">⚙️</span>CC Switch 配置指南</a>
+    </div>
+  </nav>
+</aside>
+
+<div class="main">
+  <div class="container">
+    <div class="doc-hero">
+      <span class="hero-kicker"><span class="badge-dot"></span>W-ai-api 文档</span>
+      <h1>文档中心</h1>
+      <p>一站式接入指南：从首次调用 API 到模型定价、CC Switch 路由与免费体验，几分钟即可上手。</p>
+      <div class="hero-api"><span class="dot"></span>Base URL · https://api.markbl.de5.net/v1</div>
+    </div>
+
+    <div class="doc-list">
+      <a class="doc-item" href="/docs/api-guide">
+        <div class="doc-left">
+          <span class="doc-icon">🔌</span>
+          <div>
+            <div class="doc-title">API 调用指南</div>
+            <div class="doc-desc"><strong>Base URL</strong>、认证方式、可用接口、SDK 接入示例</div>
+          </div>
+        </div>
+        <span class="doc-arrow">→</span>
+      </a>
+      <a class="doc-item" href="/docs/pricing">
+        <div class="doc-left">
+          <span class="doc-icon">💰</span>
+          <div>
+            <div class="doc-title">模型定价</div>
+            <div class="doc-desc"><strong>22 个</strong>预设模型定价对比，按价格分层</div>
+          </div>
+        </div>
+        <span class="doc-arrow">→</span>
+      </a>
+      <a class="doc-item" href="/docs/cc-switch-guide">
+        <div class="doc-left">
+          <span class="doc-icon">⚙️</span>
+          <div>
+            <div class="doc-title">CC Switch 配置指南</div>
+            <div class="doc-desc"><strong>Provider</strong> 添加、路由配置、模型映射完整步骤</div>
+          </div>
+        </div>
+        <span class="doc-arrow">→</span>
+      </a>
+    </div>
+
+    <div class="about">
+      <h2>关于 W-ai-api</h2>
+      <p>W-ai-api 是一个社区驱动的 <strong>AI API 聚合服务</strong>，接入了多个 AI 服务商，提供 OpenAI 兼容接口，让你用一套 API 就能调用多种主流模型。</p>
+      <p>这不是商业项目，而是个人维护的共享服务。如果好用，欢迎分享给更多人。</p>
+      <p style="margin: 0; padding: 10px 14px; color: var(--text-muted); font-size: 13px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; line-height: 1.6;">提示：受模型与 Cloudflare 平台限制，运行 Agent 可能中途中断进程，不建议在此运行 Agent。</p>
+    </div>
+
+    <footer class="site-footer">
+      <span>© 2026 W-ai-api</span>
+      <a href="https://github.com/jidanbings/W-ai-api" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path>
+        </svg>
+        GitHub
+      </a>
+    </footer>
+  </div>
+</div>
+
+<script>
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.querySelector('.sidebar-overlay').classList.toggle('open');
+}
+function toggleTheme() {
+  var html = document.documentElement;
+  var next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+}
+</script>
+</body>
+</html>

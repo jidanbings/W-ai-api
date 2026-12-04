@@ -1,0 +1,11 @@
+{
+	"version": 1,
+	"include": ["/*"],
+	"exclude": [
+		"/index-*.css",
+		"/index-*.js",
+		"/robots.txt",
+		"/web.ico",
+		"/docs/*"
+	]
+}

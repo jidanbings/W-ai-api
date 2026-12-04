@@ -1,0 +1,24 @@
+# 环境变量
+.env
+.env.local
+.env.*.local
+
+# 系统文件
+Thumbs.db
+.DS_Store
+*.swp
+*.swo
+*~
+
+# IDE
+.vscode/
+.idea/
+*.suo
+
+# 日志
+*.log
+logs/
+
+# node（如将来引入构建）
+node_modules/
+dist/

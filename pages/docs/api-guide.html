@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>API 调用指南 - W-ai-api</title>
+<link rel="icon" href="/web.ico">
+<script>
+(function(){
+  var t = localStorage.getItem('theme');
+  document.documentElement.setAttribute('data-theme', t || 'light');
+})();
+</script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --sidebar-bg: #f2f6fc;
+    --sidebar-border: #dbe4f0;
+    --sidebar-text: #334155;
+    --sidebar-text-hover: #1d4ed8;
+    --sidebar-text-active: #1d4ed8;
+    --sidebar-hover-bg: #e8eef8;
+    --sidebar-active-bg: #dbe7ff;
+    --sidebar-group-title: #2563eb;
+    --sidebar-width: 260px;
+
+    --bg: #ffffff;
+    --heading: #111827;
+    --text: #1f2937;
+    --text-secondary: #4b5563;
+    --text-muted: #9ca3af;
+    --accent: #2563eb;
+    --accent-deep: #1d4ed8;
+    --accent-hover: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --border: #e5e7eb;
+    --code-bg: #f3f4f6;
+
+    --method-post-bg: #eef2ff;
+    --method-post-text: #4f46e5;
+    --method-get-bg: #f0fdf4;
+    --method-get-text: #16a34a;
+  }
+
+  [data-theme="dark"] {
+    --sidebar-bg: #0f1420;
+    --sidebar-border: #1c2536;
+    --sidebar-text: #94a3b8;
+    --sidebar-text-hover: #93c5fd;
+    --sidebar-text-active: #93c5fd;
+    --sidebar-hover-bg: #16203a;
+    --sidebar-active-bg: #17294d;
+    --sidebar-group-title: #60a5fa;
+
+    --bg: #0b0d11;
+    --heading: #f3f4f6;
+    --text: #d1d5db;
+    --text-secondary: #9ca3af;
+    --text-muted: #6b7280;
+    --accent: #3b82f6;
+    --accent-deep: #60a5fa;
+    --accent-hover: #60a5fa;
+    --accent-soft: #121c2e;
+    --border: #262a33;
+    --code-bg: #16181d;
+
+    --method-post-bg: #1e1b4b;
+    --method-post-text: #818cf8;
+    --method-get-bg: #052e16;
+    --method-get-text: #4ade80;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { color: var(--accent-hover); }
+
+  /* ===== Topbar ===== */
+  .topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 52px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 20px;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .topbar-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    padding-left: 8px;
+  }
+  .topbar-back {
+    margin-right: auto;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    padding-left: 8px;
+    transition: color 0.2s;
+  }
+  .topbar-back:hover { color: var(--accent); }
+  .theme-toggle {
+    background: none;
+    border: none;
+    cursor: pointer;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    color: var(--text-secondary);
+    transition: all 0.2s;
+  }
+  .theme-toggle:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .theme-toggle svg { width: 18px; height: 18px; }
+  [data-theme="light"] .icon-sun { display: none; }
+  [data-theme="dark"] .icon-moon { display: none; }
+
+  /* ===== Sidebar ===== */
+  .sidebar {
+    position: fixed;
+    top: 52px;
+    left: 0;
+    width: var(--sidebar-width);
+    height: calc(100vh - 52px);
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--sidebar-border);
+    overflow-y: auto;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .sidebar-brand {
+    padding: 24px 24px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--sidebar-border);
+  }
+  .brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #2563eb, #60a5fa);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .sidebar-brand a {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent-deep);
+    letter-spacing: -0.3px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sidebar-brand a:hover { color: var(--accent-deep); }
+  .sidebar-brand small {
+    font-size: 12px;
+    color: var(--sidebar-group-title);
+    font-weight: 400;
+  }
+
+  .sidebar-nav { padding: 8px 0; flex: 1; }
+  .nav-group-title {
+    padding: 16px 24px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sidebar-group-title);
+    letter-spacing: 0.3px;
+  }
+  .nav-group a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 24px;
+    font-size: 14px;
+    color: var(--sidebar-text);
+    text-decoration: none;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .nav-group a .nav-icon {
+    font-size: 13px;
+    width: 18px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .nav-group a:hover {
+    color: var(--sidebar-text-hover);
+    background: var(--sidebar-hover-bg);
+  }
+  .nav-group a.active {
+    color: var(--sidebar-text-active);
+    background: var(--sidebar-active-bg);
+    border-left-color: var(--sidebar-text-active);
+    font-weight: 500;
+  }
+
+  /* ===== Main ===== */
+  .main { margin-left: var(--sidebar-width); flex: 1; min-height: 100vh; }
+  .container { max-width: 1220px; margin: 0 auto; padding: 48px 48px 100px; }
+
+  .doc-header { margin-bottom: 32px; }
+  .doc-header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    margin-bottom: 8px;
+    color: var(--heading);
+  }
+  .doc-header p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin: 0;
+  }
+
+  /* ===== Content ===== */
+  .section { margin-top: 32px; }
+  .section-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--heading);
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-title-sm {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--heading);
+    margin: 24px 0 10px;
+  }
+
+  p { color: var(--text-secondary); font-size: 14px; margin-bottom: 10px; }
+  p strong { color: var(--accent); font-weight: 600; }
+  code {
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  }
+  hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
+
+  .card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+  }
+  .info-row {
+    display: flex;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-label {
+    width: 100px;
+    flex-shrink: 0;
+    font-weight: 600;
+    color: var(--text-secondary);
+    font-size: 13px;
+  }
+  .info-value { flex: 1; color: var(--text-secondary); }
+
+  .endpoint {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 8px 0;
+  }
+  .method {
+    font-weight: 700;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+    flex-shrink: 0;
+  }
+  .method-post { background: var(--method-post-bg); color: var(--method-post-text); }
+  .method-get { background: var(--method-get-bg); color: var(--method-get-text); }
+  .endpoint-url {
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 13px;
+    color: var(--text);
+    word-break: break-all;
+    flex: 1;
+  }
+  .endpoint-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  /* ===== Code Block ===== */
+  .code-block {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 10px 0 14px;
+    overflow: hidden;
+  }
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    background: var(--code-bg);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .code-header .lang-label { font-weight: 600; letter-spacing: 0.3px; }
+  .copy-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .copy-btn:hover { background: var(--accent-soft); color: var(--accent-deep); }
+  .copy-btn.copied {
+    background: rgba(16,185,129,0.2);
+    border-color: #10b981;
+    color: #10b981;
+  }
+  .code-block pre {
+    padding: 16px;
+    overflow-x: auto;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text);
+    background: var(--bg);
+    margin: 0;
+  }
+  .code-block pre code {
+    background: none;
+    color: inherit;
+    padding: 0;
+    border-radius: 0;
+    font-size: inherit;
+  }
+
+  /* ===== DeepSeek 风格增强 ===== */
+  .doc-layout { display: block; }
+  .doc-main { min-width: 0; }
+
+  /* 快速参数表 */
+  .quickref {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 18px 0 6px;
+    font-size: 14px;
+  }
+  .quickref th, .quickref td {
+    padding: 12px 18px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .quickref th {
+    width: 116px;
+    font-weight: 600;
+    color: var(--accent-deep);
+    vertical-align: top;
+    font-size: 13px;
+  }
+  .quickref tr:last-child th, .quickref tr:last-child td { border-bottom: none; }
+
+  /* Tabs */
+  .tabs {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin: 12px 0 16px;
+    overflow: hidden;
+  }
+  .tabs-nav {
+    display: flex;
+    gap: 2px;
+    padding: 6px 8px 0;
+    background: var(--code-bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .tab-btn {
+    background: none;
+    border: none;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: inherit;
+    border-radius: 8px 8px 0 0;
+    border-bottom: 2px solid transparent;
+    transition: all .18s;
+    margin-bottom: -1px;
+  }
+  .tab-btn:hover { color: var(--text-secondary); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: var(--bg);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .tab-panel pre {
+    padding: 18px 20px;
+    margin: 0;
+    overflow-x: auto;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text);
+    background: var(--bg);
+  }
+  .tab-panel pre code {
+    background: none;
+    color: inherit;
+    padding: 0;
+    border-radius: 0;
+    font-size: inherit;
+  }
+  .tab-copybar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 10px 8px;
+    background: var(--bg);
+  }
+
+  /* 上一/下一页 */
+  .doc-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 52px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+  }
+  .doc-nav a {
+    flex: 0 1 50%;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    text-decoration: none;
+    color: var(--text-secondary);
+    transition: all .2s;
+  }
+  .doc-nav a:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .doc-nav .nav-caption { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; display: block; }
+  .doc-nav .nav-label { font-size: 14px; font-weight: 600; color: var(--text); }
+  .doc-nav a.next { text-align: right; margin-left: auto; }
+
+  /* ===== Footer ===== */
+  .site-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    padding: 14px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .site-footer a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .site-footer a:hover { color: var(--accent); }
+  .site-footer svg { width: 16px; height: 16px; }
+
+  /* ===== Mobile ===== */
+  .menu-toggle { display: none; }
+  .sidebar-overlay { display: none; }
+  @media (max-width: 768px) {
+    .topbar { padding-left: 8px; }
+    .menu-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      background: none;
+      border: none;
+      border-radius: 8px;
+      font-size: 17px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .menu-toggle:hover { background: var(--accent-soft); }
+    .sidebar {
+      transform: translateX(-100%);
+      transition: transform 0.25s ease;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-overlay.open {
+      display: block;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 99;
+    }
+    .main { margin-left: 0; }
+    .container { padding: 56px 24px 90px; }
+    .endpoint { flex-wrap: wrap; }
+    .endpoint-desc { margin-left: auto; }
+    .doc-nav { flex-direction: column; }
+    .doc-nav a { flex: 1 1 auto; }
+    .doc-nav a.next { margin-left: 0; text-align: right; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="menu-toggle" onclick="toggleSidebar()" aria-label="菜单">☰</button>
+  <a class="topbar-back" href="/">← 返回首页</a>
+  <span class="topbar-title">API 调用指南</span>
+  <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="切换主题">
+    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+    </svg>
+    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </button>
+</header>
+<div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <a href="/docs/"><span class="brand-mark">W</span>W-ai-api</a>
+    <small>文档</small>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-group-title">快速开始</div>
+    <div class="nav-group">
+      <a href="/docs/api-guide" class="active"><span class="nav-icon">🔌</span>API 调用指南</a>
+      <a href="/docs/pricing"><span class="nav-icon">💰</span>模型定价</a>
+    </div>
+    <div class="nav-group-title">使用指南</div>
+    <div class="nav-group">
+      <a href="/docs/cc-switch-guide"><span class="nav-icon">⚙️</span>CC Switch 配置指南</a>
+    </div>
+  </nav>
+</aside>
+
+<div class="main">
+  <div class="container">
+    <div class="doc-header">
+      <h1>API 调用指南</h1>
+      <p>W-ai-api 兼容 <strong>OpenAI 格式</strong>，可直接接入任意支持 OpenAI SDK 的应用</p>
+    </div>
+
+    <div class="doc-layout">
+      <div class="doc-main">
+
+    <div class="section" id="basic">
+      <h2 class="section-title">基本信息</h2>
+      <table class="quickref">
+        <tr><th>Base URL</th><td><code>https://api.markbl.de5.net/v1</code></td></tr>
+        <tr><th>认证方式</th><td><code>Authorization: Bearer</code> 请求头（兼容 <code>x-api-key</code>）</td></tr>
+        <tr><th>API Key</th><td>联系服务提供方获取（格式：<code>sk-wa-...</code>）</td></tr>
+      </table>
+
+    <hr>
+
+    <div class="section" id="api">
+      <h2 class="section-title">可用接口</h2>
+
+      <div class="section-title-sm">聊天补全</div>
+      <div class="endpoint">
+        <span class="method method-post">POST</span>
+        <span class="endpoint-url">/v1/chat/completions</span>
+        <span class="endpoint-desc">发送对话请求</span>
+      </div>
+      <p>兼容 OpenAI Chat Completions 格式，支持流式（stream）和非流式响应。</p>
+      <div class="tabs" id="tabs-chat">
+        <div class="tabs-nav">
+          <button class="tab-btn active" onclick="switchTab(this,'tabs-chat')">Bash</button>
+          <button class="tab-btn" onclick="switchTab(this,'tabs-chat')">Python</button>
+          <button class="tab-btn" onclick="switchTab(this,'tabs-chat')">JavaScript</button>
+        </div>
+        <div class="tab-panel active"><pre><code>curl -X POST "https://api.markbl.de5.net/v1/chat/completions" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer sk-wa-xxxxxxxxxxxx" \
+  -d '{
+    "model": "llama-3.2-3b",
+    "messages": [
+      {"role": "system", "content": "你是一个有用的助手"},
+      {"role": "user", "content": "你好，请介绍一下你自己"}
+    ],
+    "stream": true
+  }'</code></pre></div>
+        <div class="tab-panel"><pre><code>from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://api.markbl.de5.net/v1",
+    api_key="sk-wa-xxxxxxxxxxxx",
+)
+
+stream = client.chat.completions.create(
+    model="llama-3.2-3b",
+    messages=[
+        {"role": "system", "content": "你是一个有用的助手"},
+        {"role": "user", "content": "你好，请介绍一下你自己"},
+    ],
+    stream=True,
+)
+
+for chunk in stream:
+    print(chunk.choices[0].delta.content or "", end="")</code></pre></div>
+        <div class="tab-panel"><pre><code>import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "https://api.markbl.de5.net/v1",
+  apiKey: "sk-wa-xxxxxxxxxxxx",
+});
+
+const stream = await client.chat.completions.create({
+  model: "llama-3.2-3b",
+  messages: [
+    { role: "system", content: "你是一个有用的助手" },
+    { role: "user", content: "你好，请介绍一下你自己" },
+  ],
+  stream: true,
+});
+
+for await (const chunk of stream) {
+  process.stdout.write(chunk.choices[0]?.delta?.content || "");
+}</code></pre></div>
+        <div class="tab-copybar"><button class="copy-btn" onclick="copyTab(this)">复制</button></div>
+      </div>
+
+      <div class="section-title-sm">文本补全</div>
+      <div class="endpoint">
+        <span class="method method-post">POST</span>
+        <span class="endpoint-url">/v1/completions</span>
+        <span class="endpoint-desc">单轮文本补全</span>
+      </div>
+      <p>兼容 OpenAI Completions 格式，适用于不需要多轮对话的简单补全场景。</p>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Bash</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre><code>curl -X POST "https://api.markbl.de5.net/v1/completions" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer sk-wa-xxxxxxxxxxxx" \
+  -d '{
+    "model": "llama-3.2-3b",
+    "prompt": "用一句话介绍你自己"
+  }'</code></pre>
+      </div>
+
+      <div class="section-title-sm">Anthropic 兼容</div>
+      <div class="endpoint">
+        <span class="method method-post">POST</span>
+        <span class="endpoint-url">/v1/messages</span>
+        <span class="endpoint-desc">Anthropic Messages API</span>
+      </div>
+      <p>兼容 Anthropic Messages 格式（Claude Code、Claude Desktop 等工具可直接接入），服务端自动完成格式转换。</p>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Bash</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre><code>curl -X POST "https://api.markbl.de5.net/v1/messages" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: sk-wa-xxxxxxxxxxxx" \
+  -H "anthropic-version: 2023-06-01" \
+  -d '{
+    "model": "llama-3.2-3b",
+    "max_tokens": 1024,
+    "messages": [
+      {"role": "user", "content": "你好，请介绍一下你自己"}
+    ]
+  }'</code></pre>
+      </div>
+
+      <div class="section-title-sm">模型列表</div>
+      <div class="endpoint">
+        <span class="method method-get">GET</span>
+        <span class="endpoint-url">/v1/models</span>
+        <span class="endpoint-desc">获取可用模型</span>
+      </div>
+      <p>返回当前可用的全部模型列表。</p>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Bash</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre><code>curl -X GET "https://api.markbl.de5.net/v1/models" \
+  -H "Authorization: Bearer sk-wa-xxxxxxxxxxxx"</code></pre>
+      </div>
+
+      <div class="section-title-sm">文本嵌入</div>
+      <div class="endpoint">
+        <span class="method method-post">POST</span>
+        <span class="endpoint-url">/v1/embeddings</span>
+        <span class="endpoint-desc">生成文本向量</span>
+      </div>
+      <p>兼容 OpenAI Embeddings 格式。</p>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Bash</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre><code>curl -X POST "https://api.markbl.de5.net/v1/embeddings" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer sk-wa-xxxxxxxxxxxx" \
+  -d '{
+    "model": "bge-m3",
+    "input": "要生成向量的文本内容"
+  }'</code></pre>
+      </div>
+    </div>
+
+    <hr>
+
+    <div class="section" id="sdk">
+      <h2 class="section-title">SDK 接入示例</h2>
+
+      <div class="section-title-sm">OpenAI SDK（JavaScript / Node.js）</div>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">JavaScript</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre><code>import OpenAI from 'openai';
+
+const client = new OpenAI({
+  baseURL: 'https://api.markbl.de5.net/v1',
+  apiKey: 'sk-wa-xxxxxxxxxxxx'
+});
+
+const res = await client.chat.completions.create({
+  model: 'llama-3.2-3b',
+  messages: [{ role: 'user', content: 'Hello!' }],
+  stream: true
+});
+
+for await (const chunk of res) {
+  console.log(chunk.choices[0]?.delta?.content || '');
+}</code></pre>
+      </div>
+
+      <div class="section-title-sm">OpenAI SDK（Python）</div>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Python</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre><code>from openai import OpenAI
+
+client = OpenAI(
+  base_url='https://api.markbl.de5.net/v1',
+  api_key='sk-wa-xxxxxxxxxxxx'
+)
+
+stream = client.chat.completions.create(
+  model='llama-3.2-3b',
+  messages=[{'role': 'user', 'content': 'Hello!'}],
+  stream=True
+)
+
+for chunk in stream:
+  print(chunk.choices[0].delta.content or '', end='')</code></pre>
+      </div>
+
+      <div class="section-title-sm">环境变量方式</div>
+      <div class="code-block">
+        <div class="code-header">
+          <span class="lang-label">Shell</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre><code># macOS / Linux
+export OPENAI_BASE_URL="https://api.markbl.de5.net/v1"
+export OPENAI_API_KEY="sk-wa-xxxxxxxxxxxx"
+
+# Windows PowerShell
+$env:OPENAI_BASE_URL="https://api.markbl.de5.net/v1"
+$env:OPENAI_API_KEY="sk-wa-xxxxxxxxxxxx"</code></pre>
+      </div>
+    </div>
+
+    <div class="doc-nav">
+      <a href="/docs/" class="prev"><span class="nav-caption">上一页</span><span class="nav-label">← 文档中心</span></a>
+      <a href="/docs/pricing" class="next"><span class="nav-caption">下一页</span><span class="nav-label">模型定价 →</span></a>
+    </div>
+
+      </div>
+    </div>
+
+    <footer class="site-footer">
+      <span>© 2026 W-ai-api</span>
+      <a href="https://github.com/jidanbings/W-ai-api" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path>
+        </svg>
+        GitHub
+      </a>
+    </footer>
+  </div>
+</div>
+
+<script>
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.querySelector('.sidebar-overlay').classList.toggle('open');
+}
+function toggleTheme() {
+  var html = document.documentElement;
+  var next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+}
+function copyCode(btn) {
+  var pre = btn.closest('.code-block').querySelector('pre code');
+  var text = pre.textContent;
+  navigator.clipboard.writeText(text).then(function() {
+    btn.textContent = '已复制';
+    btn.classList.add('copied');
+    setTimeout(function() {
+      btn.textContent = '复制';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
+function switchTab(btn, groupId) {
+  var group = document.getElementById(groupId);
+  var btns = group.querySelectorAll('.tab-btn');
+  var panels = group.querySelectorAll('.tab-panel');
+  var idx = Array.prototype.indexOf.call(btns, btn);
+  btns.forEach(function(b, i) { b.classList.toggle('active', i === idx); });
+  panels.forEach(function(p, i) { p.classList.toggle('active', i === idx); });
+}
+function copyTab(btn) {
+  var group = btn.closest('.tabs');
+  var text = group.querySelector('.tab-panel.active pre code').textContent;
+  navigator.clipboard.writeText(text).then(function() {
+    btn.textContent = '已复制';
+    btn.classList.add('copied');
+    setTimeout(function() {
+      btn.textContent = '复制';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
+</script>
+</body>
+</html>

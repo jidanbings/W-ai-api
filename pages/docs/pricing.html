@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型定价 - W-ai-api</title>
+<link rel="icon" href="/web.ico">
+<script>
+(function(){
+  var t = localStorage.getItem('theme');
+  document.documentElement.setAttribute('data-theme', t || 'light');
+})();
+</script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --sidebar-bg: #f2f6fc;
+    --sidebar-border: #dbe4f0;
+    --sidebar-text: #334155;
+    --sidebar-text-hover: #1d4ed8;
+    --sidebar-text-active: #1d4ed8;
+    --sidebar-hover-bg: #e8eef8;
+    --sidebar-active-bg: #dbe7ff;
+    --sidebar-group-title: #2563eb;
+    --sidebar-width: 260px;
+
+    --bg: #ffffff;
+    --heading: #111827;
+    --text: #1f2937;
+    --text-secondary: #4b5563;
+    --text-muted: #9ca3af;
+    --accent: #2563eb;
+    --accent-deep: #1d4ed8;
+    --accent-hover: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --border: #e5e7eb;
+    --code-bg: #f3f4f6;
+
+    --method-post-bg: #eef2ff;
+    --method-post-text: #4f46e5;
+    --method-get-bg: #f0fdf4;
+    --method-get-text: #16a34a;
+
+    --tier-cheap: #16a34a;
+    --tier-mid: #d97706;
+    --tier-expensive: #dc2626;
+    --bg-card: #ffffff;
+    --bg-card-alt: #f8fafc;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-hover: 0 4px 12px rgba(37,99,235,0.10), 0 2px 4px rgba(0,0,0,0.06);
+    --radius: 8px;
+    --radius-lg: 12px;
+    --accent-gradient: linear-gradient(135deg, #1e3a8a, #2563eb, #3b82f6);
+  }
+
+  [data-theme="dark"] {
+    --sidebar-bg: #0f1420;
+    --sidebar-border: #1c2536;
+    --sidebar-text: #94a3b8;
+    --sidebar-text-hover: #93c5fd;
+    --sidebar-text-active: #93c5fd;
+    --sidebar-hover-bg: #16203a;
+    --sidebar-active-bg: #17294d;
+    --sidebar-group-title: #60a5fa;
+
+    --bg: #0b0d11;
+    --heading: #f3f4f6;
+    --text: #d1d5db;
+    --text-secondary: #9ca3af;
+    --text-muted: #6b7280;
+    --accent: #3b82f6;
+    --accent-deep: #60a5fa;
+    --accent-hover: #60a5fa;
+    --accent-soft: #121c2e;
+    --border: #262a33;
+    --code-bg: #16181d;
+
+    --method-post-bg: #1e1b4b;
+    --method-post-text: #818cf8;
+    --method-get-bg: #052e16;
+    --method-get-text: #4ade80;
+
+    --tier-cheap: #4ade80;
+    --tier-mid: #fbbf24;
+    --tier-expensive: #f87171;
+    --bg-card: #16181d;
+    --bg-card-alt: #1f2430;
+    --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
+    --shadow-hover: 0 4px 12px rgba(96,165,250,0.12), 0 2px 4px rgba(0,0,0,0.3);
+    --accent-gradient: linear-gradient(135deg, #1e40af, #3b82f6, #60a5fa);
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { color: var(--accent-hover); }
+
+  /* ===== Topbar ===== */
+  .topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 52px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 20px;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .topbar-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    padding-left: 8px;
+  }
+  .topbar-back {
+    margin-right: auto;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    padding-left: 8px;
+    transition: color 0.2s;
+  }
+  .topbar-back:hover { color: var(--accent); }
+  .theme-toggle {
+    background: none;
+    border: none;
+    cursor: pointer;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    color: var(--text-secondary);
+    transition: all 0.2s;
+  }
+  .theme-toggle:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .theme-toggle svg { width: 18px; height: 18px; }
+  [data-theme="light"] .icon-sun { display: none; }
+  [data-theme="dark"] .icon-moon { display: none; }
+
+  /* ===== Sidebar ===== */
+  .sidebar {
+    position: fixed;
+    top: 52px;
+    left: 0;
+    width: var(--sidebar-width);
+    height: calc(100vh - 52px);
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--sidebar-border);
+    overflow-y: auto;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .sidebar-brand {
+    padding: 24px 24px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--sidebar-border);
+  }
+  .brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #2563eb, #60a5fa);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .sidebar-brand a {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent-deep);
+    letter-spacing: -0.3px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sidebar-brand a:hover { color: var(--accent-deep); }
+  .sidebar-brand small {
+    font-size: 12px;
+    color: var(--sidebar-group-title);
+    font-weight: 400;
+  }
+
+  .sidebar-nav { padding: 8px 0; flex: 1; }
+  .nav-group-title {
+    padding: 16px 24px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sidebar-group-title);
+    letter-spacing: 0.3px;
+  }
+  .nav-group a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 24px;
+    font-size: 14px;
+    color: var(--sidebar-text);
+    text-decoration: none;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .nav-group a .nav-icon {
+    font-size: 13px;
+    width: 18px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .nav-group a:hover {
+    color: var(--sidebar-text-hover);
+    background: var(--sidebar-hover-bg);
+  }
+  .nav-group a.active {
+    color: var(--sidebar-text-active);
+    background: var(--sidebar-active-bg);
+    border-left-color: var(--sidebar-text-active);
+    font-weight: 500;
+  }
+
+  /* ===== Main ===== */
+  .main { margin-left: var(--sidebar-width); flex: 1; min-height: 100vh; }
+  .container { max-width: 1220px; margin: 0 auto; padding: 48px 48px 100px; }
+
+  .doc-header { margin-bottom: 32px; }
+  .doc-header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    margin-bottom: 8px;
+    color: var(--heading);
+  }
+  .doc-header p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin: 0;
+  }
+
+  /* ===== Content ===== */
+  .section { margin-top: 32px; }
+  .section-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--heading);
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .section-title-sm {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--heading);
+    margin: 24px 0 10px;
+  }
+
+  p { color: var(--text-secondary); font-size: 14px; margin-bottom: 10px; }
+  p strong { color: var(--accent); font-weight: 600; }
+  code {
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  }
+  hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .card:hover {
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-1px);
+  }
+  .info-row {
+    display: flex;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-label {
+    width: 100px;
+    flex-shrink: 0;
+    font-weight: 600;
+    color: var(--text-secondary);
+    font-size: 13px;
+  }
+  .info-value { flex: 1; color: var(--text-secondary); }
+
+  .endpoint {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 8px 0;
+  }
+  .method {
+    font-weight: 700;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+    flex-shrink: 0;
+  }
+  .method-post { background: var(--method-post-bg); color: var(--method-post-text); }
+  .method-get { background: var(--method-get-bg); color: var(--method-get-text); }
+  .endpoint-url {
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 13px;
+    color: var(--text);
+    word-break: break-all;
+    flex: 1;
+  }
+  .endpoint-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  /* ===== Code Block ===== */
+  .code-block {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 10px 0 14px;
+    overflow: hidden;
+  }
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    background: var(--code-bg);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .code-header .lang-label { font-weight: 600; letter-spacing: 0.3px; }
+  .copy-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .copy-btn:hover { background: var(--accent-soft); color: var(--accent-deep); }
+  .copy-btn.copied {
+    background: rgba(16,185,129,0.2);
+    border-color: #10b981;
+    color: #10b981;
+  }
+  .code-block pre {
+    padding: 16px;
+    overflow-x: auto;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text);
+    background: var(--bg);
+    margin: 0;
+  }
+  .code-block pre code {
+    background: none;
+    color: inherit;
+    padding: 0;
+    border-radius: 0;
+    font-size: inherit;
+  }
+
+  /* ===== Pricing specific ===== */
+  .tier-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 8px;
+    border-radius: 20px;
+  }
+  .tier-cheap { background: rgba(22,163,74,0.1); color: var(--tier-cheap); }
+  .tier-mid { background: rgba(217,119,6,0.1); color: var(--tier-mid); }
+  .tier-expensive { background: rgba(220,38,38,0.1); color: var(--tier-expensive); }
+
+  .table-wrapper {
+    overflow-x: auto;
+    margin: 12px 0;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    box-shadow: var(--shadow);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 500px; }
+  th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+  th {
+    background: var(--accent-gradient);
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.3px;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg-card-alt); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 8px;
+  }
+  .model-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+    transition: box-shadow 0.2s, transform 0.2s, border-color 0.2s;
+  }
+  .model-card:hover {
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-2px);
+    border-color: var(--accent);
+  }
+  .model-card .name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .model-card .meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .model-card .row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    padding: 3px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .model-card .row:last-child { border-bottom: none; }
+  .model-card .label { color: var(--text-muted); }
+  .model-card .value { color: var(--text-secondary); font-weight: 500; }
+  .model-card .desc {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .alert {
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    margin: 12px 0;
+    line-height: 1.6;
+  }
+  .alert-info {
+    background: rgba(37,99,235,0.06);
+    border: 1px solid rgba(37,99,235,0.2);
+    color: var(--text-secondary);
+  }
+  .alert-warn {
+    background: rgba(220,38,38,0.06);
+    border: 1px solid rgba(220,38,38,0.2);
+    color: var(--text-secondary);
+  }
+  .open-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    color: #16a34a;
+    background: rgba(22,163,74,0.1);
+    border: 1px solid rgba(22,163,74,0.3);
+    border-radius: 4px;
+    padding: 0 6px;
+    line-height: 1.6;
+    margin-left: 4px;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .tag-warn {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    color: #dc2626;
+    background: rgba(220,38,38,0.08);
+    border: 1px solid rgba(220,38,38,0.3);
+    border-radius: 4px;
+    padding: 0 6px;
+    line-height: 1.6;
+    margin-left: 4px;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .use-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 0 6px;
+    border-radius: 4px;
+    line-height: 1.6;
+    margin-left: 4px;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .use-chat { color: #2563eb; background: rgba(37,99,235,0.10); border: 1px solid rgba(37,99,235,0.3); }
+  .use-think { color: #d97706; background: rgba(217,119,6,0.12); border: 1px solid rgba(217,119,6,0.35); }
+  .use-code { color: #16a34a; background: rgba(22,163,74,0.10); border: 1px solid rgba(22,163,74,0.3); }
+  .use-vision { color: #db2777; background: rgba(219,39,119,0.10); border: 1px solid rgba(219,39,119,0.3); }
+
+  /* ===== DeepSeek 风格增强：上一/下一页 ===== */
+  .doc-layout { display: block; }
+  .doc-main { min-width: 0; }
+  .doc-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 52px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+  }
+  .doc-nav a {
+    flex: 0 1 50%;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    text-decoration: none;
+    color: var(--text-secondary);
+    transition: all .2s;
+  }
+  .doc-nav a:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .doc-nav .nav-caption { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; display: block; }
+  .doc-nav .nav-label { font-size: 14px; font-weight: 600; color: var(--text); }
+  .doc-nav a.next { text-align: right; margin-left: auto; }
+
+  /* ===== Footer ===== */
+  .site-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    padding: 14px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .site-footer a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .site-footer a:hover { color: var(--accent); }
+  .site-footer svg { width: 16px; height: 16px; }
+
+  /* ===== Mobile ===== */
+  .menu-toggle { display: none; }
+  .sidebar-overlay { display: none; }
+  @media (max-width: 768px) {
+    .topbar { padding-left: 8px; }
+    .menu-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      background: none;
+      border: none;
+      border-radius: 8px;
+      font-size: 17px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .menu-toggle:hover { background: var(--accent-soft); }
+    .sidebar {
+      transform: translateX(-100%);
+      transition: transform 0.25s ease;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-overlay.open {
+      display: block;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 99;
+    }
+    .main { margin-left: 0; }
+    .container { padding: 56px 24px 90px; }
+    .endpoint { flex-wrap: wrap; }
+    .endpoint-desc { margin-left: auto; }
+    .grid { grid-template-columns: 1fr; }
+    .doc-nav { flex-direction: column; }
+    .doc-nav a { flex: 1 1 auto; }
+    .doc-nav a.next { margin-left: 0; text-align: right; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="menu-toggle" onclick="toggleSidebar()" aria-label="菜单">☰</button>
+  <a class="topbar-back" href="/">← 返回首页</a>
+  <span class="topbar-title">模型定价</span>
+  <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="切换主题">
+    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+    </svg>
+    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </button>
+</header>
+<div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <a href="/docs/"><span class="brand-mark">W</span>W-ai-api</a>
+    <small>文档</small>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-group-title">快速开始</div>
+    <div class="nav-group">
+      <a href="/docs/api-guide"><span class="nav-icon">🔌</span>API 调用指南</a>
+      <a href="/docs/pricing" class="active"><span class="nav-icon">💰</span>模型定价</a>
+    </div>
+    <div class="nav-group-title">使用指南</div>
+    <div class="nav-group">
+      <a href="/docs/cc-switch-guide"><span class="nav-icon">⚙️</span>CC Switch 配置指南</a>
+    </div>
+  </nav>
+</aside>
+
+<div class="main">
+  <div class="container">
+    <div class="doc-header">
+      <h1>模型定价</h1>
+      <p>基于 Cloudflare Workers AI 的 22 个免费模型定价，按价格分层</p>
+    </div>
+
+    <div class="doc-layout">
+      <div class="doc-main">
+
+    <div class="section" id="quick">
+      <h2 class="section-title">定价速查</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr><th>层级</th><th>模型</th><th>输入/百万Token</th><th>输出/百万Token</th><th>输入神经元</th><th>输出神经元</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="tier-tag tier-cheap">💰</span></td><td><code>granite-4.0-h-micro</code> <span class="open-tag">经常开放</span></td><td>$0.017</td><td>$0.112</td><td>1,542</td><td>10,158</td></tr>
+            <tr><td><span class="tier-tag tier-cheap">💰</span></td><td><code>llama-3.1-8b-fp8-fast</code> <span class="open-tag">经常开放</span></td><td>$0.045</td><td>$0.384</td><td>4,119</td><td>34,868</td></tr>
+            <tr><td><span class="tier-tag tier-cheap">💰</span></td><td><code>llama-3.2-3b</code> <span class="open-tag">经常开放</span></td><td>$0.051</td><td>$0.335</td><td>4,625</td><td>30,475</td></tr>
+            <tr><td><span class="tier-tag tier-cheap">💰</span></td><td><code>qwen3-30b-a3b-fp8</code> <span class="open-tag">经常开放</span></td><td>$0.051</td><td>$0.335</td><td>4,625</td><td>30,475</td></tr>
+            <tr><td><span class="tier-tag tier-cheap">💰</span></td><td><code>glm-4.7-flash</code> <span class="tag-warn">不建议</span></td><td>$0.06</td><td>$0.40</td><td>5,500</td><td>36,400</td></tr>
+            <tr><td><span class="tier-tag tier-mid">💰💰</span></td><td><code>gemma-4-26b-a4b-it</code></td><td>$0.10</td><td>$0.30</td><td>9,091</td><td>27,273</td></tr>
+            <tr><td><span class="tier-tag tier-mid">💰💰</span></td><td><code>gpt-oss-20b</code> <span class="open-tag">经常开放</span></td><td>$0.20</td><td>$0.30</td><td>18,182</td><td>27,273</td></tr>
+            <tr><td><span class="tier-tag tier-mid">💰💰</span></td><td><code>llama-4-scout</code></td><td>$0.27</td><td>$0.85</td><td>24,545</td><td>77,273</td></tr>
+            <tr><td><span class="tier-tag tier-mid">💰💰</span></td><td><code>llama-3.3-70b-fp8-fast</code></td><td>$0.293</td><td>$2.253</td><td>26,668</td><td>204,805</td></tr>
+            <tr><td><span class="tier-tag tier-mid">💰💰</span></td><td><code>gpt-oss-120b</code></td><td>$0.35</td><td>$0.75</td><td>31,818</td><td>68,182</td></tr>
+            <tr><td><span class="tier-tag tier-mid">💰💰</span></td><td><code>mistral-small-3.1-24b</code></td><td>$0.351</td><td>$0.555</td><td>31,876</td><td>50,488</td></tr>
+            <tr><td><span class="tier-tag tier-expensive">💎</span></td><td><code>deepseek-r1-distill-qwen-32b</code></td><td>$0.497</td><td>$4.881</td><td>45,170</td><td>443,756</td></tr>
+            <tr><td><span class="tier-tag tier-expensive">💎</span></td><td><code>nemotron-3-120b-a12b</code></td><td>$0.50</td><td>$1.50</td><td>45,455</td><td>136,364</td></tr>
+            <tr><td><span class="tier-tag tier-expensive">💎</span></td><td><code>qwen2.5-coder-32b</code> <span class="open-tag">经常开放</span></td><td>$0.66</td><td>$1.00</td><td>60,000</td><td>90,909</td></tr>
+            <tr><td><span class="tier-tag tier-expensive">💎</span></td><td><code>qwq-32b</code></td><td>$0.66</td><td>$1.00</td><td>60,000</td><td>90,909</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="alert alert-info"><strong>每日额度：</strong>W-ai-api Free Plan 每天赠送 18,000 神经元，UTC 0 点重置。超过后需 Workers Paid 计划，$0.011/1,000 神经元。</div>
+      <div class="alert alert-warn">⚠️ <strong>开放状态：</strong><code>granite-4.0-h-micro</code>、<code>llama-3.2-3b</code>、<code>llama-3.1-8b-fp8-fast</code>、<code>qwen3-30b-a3b-fp8</code>、<code>gpt-oss-20b</code>、<code>qwen2.5-coder-32b</code> 六个模型经常开放，其余模型会不定时开放，以 <code>GET /v1/models</code> 返回为准。页面仅收录 Workers <strong>Free 计划</strong>可用的模型。</div>
+      <div class="alert alert-warn">⚠️ <strong>使用提示：</strong>不建议使用 <code>glm-4.7-flash</code>（已不在经常开放模型之列）。</div>
+      <div class="alert alert-info"><strong>能力标识：</strong><span class="use-tag use-chat">对话</span> = 通用问答/聊天；<span class="use-tag use-think">思考</span> = 具备深度推理与思维链，先“思考”再给出答案，输出更长、更耗额度，适合数学/逻辑/复杂任务；<span class="use-tag use-code">编程</span> = 代码专项；<span class="use-tag use-vision">视觉</span> = 可接收并理解图片。嵌入模型（bge-m3 等）与多媒体模型（flux-1-schnell、whisper 等）属专用任务模型，不参与上述分类。</div>
+    </div>
+
+    <hr>
+
+    <div class="section" id="cheap">
+      <h2 class="section-title"><span class="tier-tag tier-cheap">💰</span> 便宜好用</h2>
+      <p>每天 18,000 神经元额度，以下模型能用数百次甚至上千次对话。</p>
+      <div class="grid">
+        <div class="model-card">
+          <div class="name">granite-4.0-h-micro <span class="use-tag use-chat">对话</span></div>
+          <div class="meta">IBM · 高效微型 · 指令遵循/函数调用</div>
+          <div class="desc">全场最低价，Agentic 指令遵循与 Function Calling 出色，适合 RAG/多智能体/边缘部署。</div>
+        </div>
+        <div class="model-card">
+          <div class="name">llama-3.2-3b <span class="use-tag use-chat">对话</span></div>
+          <div class="meta">Meta · 3B · 80K 上下文</div>
+          <div class="desc">超低价，80K 上下文，多语言，轻量场景首选。</div>
+        </div>
+        <div class="model-card">
+          <div class="name">glm-4.7-flash <span class="use-tag use-chat">对话</span> <span class="use-tag use-think">思考</span> <span class="tag-warn">不建议</span></div>
+          <div class="meta">智谱 AI · 30B-A3B MoE · 128K 上下文</div>
+          <div class="desc">速度快，中文好，支持 Function Calling / Reasoning。<strong>不建议使用</strong>（已不在经常开放模型之列）。</div>
+        </div>
+        <div class="model-card">
+          <div class="name">llama-3.1-8b-fp8-fast <span class="use-tag use-chat">对话</span></div>
+          <div class="meta">Meta · 8B (fp8) · 128K 上下文</div>
+          <div class="desc">Llama 3.1 量化加速版，fp8 量化，响应极快，支持 Function Calling。</div>
+        </div>
+        <div class="model-card">
+          <div class="name">qwen3-30b-a3b-fp8 <span class="use-tag use-chat">对话</span> <span class="use-tag use-think">思考</span></div>
+          <div class="meta">阿里云 · 30B/3B 激活 (MoE) · 32K 上下文</div>
+          <div class="desc">MoE 架构仅 3B 活跃参数，推理能力强，性价比极高。</div>
+        </div>
+      </div>
+    </div>
+
+    <hr>
+
+    <div class="section" id="mid">
+      <h2 class="section-title"><span class="tier-tag tier-mid">💰💰</span> 中等价位</h2>
+      <p>每天可对话数十次到上百次，质量显著优于便宜档。</p>
+      <div class="grid">
+        <div class="model-card">
+          <div class="name">gemma-4-26b-a4b-it <span class="use-tag use-chat">对话</span> <span class="use-tag use-think">思考</span> <span class="use-tag use-vision">视觉</span></div>
+          <div class="meta">Google · 26B/4B 激活 (MoE) · 256K 上下文</div>
+          <div class="desc">性价比之王，256K 超长上下文，支持 Vision/Function Calling/Reasoning。</div>
+        </div>
+        <div class="model-card">
+          <div class="name">gpt-oss-20b <span class="use-tag use-chat">对话</span> <span class="use-tag use-think">思考</span></div>
+          <div class="meta">OpenAI · 20B · 128K 上下文</div>
+          <div class="desc">OpenAI 开源版，低延迟，轻量推理，支持 Function Calling。</div>
+        </div>
+        <div class="model-card">
+          <div class="name">llama-4-scout <span class="use-tag use-chat">对话</span> <span class="use-tag use-vision">视觉</span></div>
+          <div class="meta">Meta · 17B/16 专家 (MoE) · 131K 上下文</div>
+          <div class="desc">原生多模态（图文理解），支持 Vision/Function Calling/Batch。</div>
+        </div>
+        <div class="model-card">
+          <div class="name">llama-3.3-70b-fp8-fast <span class="use-tag use-chat">对话</span></div>
+          <div class="meta">Meta · 70B (fp8) · 24K 上下文</div>
+          <div class="desc">70B 量化版，质量接近 GPT-4 级别，社区评价极高。</div>
+        </div>
+        <div class="model-card">
+          <div class="name">gpt-oss-120b <span class="use-tag use-chat">对话</span> <span class="use-tag use-think">思考</span></div>
+          <div class="meta">OpenAI · 120B · 128K 上下文</div>
+          <div class="desc">生产级推理，120B 大参数，通用场景，质量稳定。</div>
+        </div>
+        <div class="model-card">
+          <div class="name">mistral-small-3.1-24b <span class="use-tag use-chat">对话</span> <span class="use-tag use-vision">视觉</span></div>
+          <div class="meta">Mistral AI · 24B · 128K 上下文</div>
+          <div class="desc">Mistral 最新中型，支持 Vision/Function Calling，多语言能力好。</div>
+        </div>
+      </div>
+    </div>
+
+    <hr>
+
+    <div class="section" id="expensive">
+      <h2 class="section-title"><span class="tier-tag tier-expensive">💎</span> 昂贵高级</h2>
+      <p>每次对话消耗较多额度，建议只在需要高质量输出时使用。</p>
+      <div class="grid">
+        <div class="model-card">
+          <div class="name">nemotron-3-120b-a12b <span class="use-tag use-chat">对话</span> <span class="use-tag use-think">思考</span></div>
+          <div class="meta">NVIDIA · 120B/12B 激活 (MoE) · 256K 上下文</div>
+          <div class="desc">多智能体场景优化，企业级 Agent 应用，支持 Function Calling。</div>
+        </div>
+        <div class="model-card">
+          <div class="name">qwq-32b <span class="use-tag use-think">思考</span></div>
+          <div class="meta">阿里云 · 32B · 24K 上下文</div>
+          <div class="desc">通义千问推理模型，复杂推理/数学/逻辑题首选，原生支持思考模式。</div>
+        </div>
+        <div class="model-card">
+          <div class="name">qwen2.5-coder-32b <span class="use-tag use-code">编程</span></div>
+          <div class="meta">阿里云 · 32B · 32K 上下文</div>
+          <div class="desc">阿里编程专用模型，代码生成/补全能力突出，支持 LoRA。</div>
+        </div>
+        <div class="model-card">
+          <div class="name">deepseek-r1-distill-qwen-32b <span class="use-tag use-think">思考</span></div>
+          <div class="meta">DeepSeek · 32B · 32K 上下文</div>
+          <div class="desc">DeepSeek R1 蒸馏推理模型，复杂推理/数学/编程强，社区高口碑。</div>
+        </div>
+      </div>
+    </div>
+
+    <hr>
+
+    <div class="section">
+      <h2 class="section-title">📐 向量嵌入模型</h2>
+      <div class="grid">
+        <div class="model-card">
+          <div class="name">bge-m3</div>
+          <div class="meta">BAAI · 60K 上下文</div>
+          <div class="desc">多语言/多功能嵌入，RAG 首选，上下文最长。</div>
+        </div>
+        <div class="model-card">
+          <div class="name">embeddinggemma-300m</div>
+          <div class="meta">Google · 300M · 100+ 种语言</div>
+          <div class="desc">Google 嵌入模型，多语言支持好，语义搜索/分类。</div>
+        </div>
+        <div class="model-card">
+          <div class="name">qwen3-embedding-0.6b</div>
+          <div class="meta">阿里云 · 0.6B · 8K 上下文</div>
+          <div class="desc">通义千问嵌入模型，中文 RAG 场景首选。</div>
+        </div>
+      </div>
+    </div>
+
+    <hr>
+
+    <div class="section">
+      <h2 class="section-title">🎨 多媒体模型</h2>
+      <div class="grid">
+        <div class="model-card">
+          <div class="name">moondream3.1</div>
+          <div class="meta">视觉理解 (Vision)</div>
+          <div class="desc">看图问答/目标检测/OCR，轻量视觉模型。</div>
+        </div>
+        <div class="model-card">
+          <div class="name">flux-1-schnell</div>
+          <div class="meta">文生图 (Text-to-Image)</div>
+          <div class="desc">快速图片生成，默认 4 步扩散。</div>
+        </div>
+        <div class="model-card">
+          <div class="name">whisper</div>
+          <div class="meta">语音识别 (ASR) · OpenAI</div>
+          <div class="desc">通用语音转文字，支持多语言识别/翻译。</div>
+        </div>
+        <div class="model-card">
+          <div class="name">melotts</div>
+          <div class="meta">语音合成 (TTS)</div>
+          <div class="desc">多语言文字转语音。</div>
+        </div>
+      </div>
+    </div>
+
+    <hr>
+
+    <div class="section" id="scenarios">
+      <h2 class="section-title">场景选择建议</h2>
+      <p style="font-size: 13px; line-height: 1.8; margin-bottom: 8px;">以下为各场景的<strong>核心推荐</strong>，按需<strong>选 1 个即可</strong>，不必尝试全部模型。标注「思考」的模型会先推理、输出更慢更耗额度，适合需要深度的任务。</p>
+      <div class="card">
+        <p><strong>日常对话 / 通用聊天</strong></p>
+        <p style="font-size: 13px; line-height: 2;">
+          <strong>首选</strong> <code>gemma-4-26b-a4b-it</code> — 综合性价比之王，推理/视觉全能<br>
+          <strong>要快</strong> <code>llama-3.1-8b-fp8-fast</code> — 响应最快，闲聊够用<br>
+          <strong>中文</strong> <code>qwen3-30b-a3b-fp8</code> — 中文对话
+        </p>
+      </div>
+      <div class="card">
+        <p><strong>编程 / 代码生成</strong></p>
+        <p style="font-size: 13px; line-height: 2;">
+          <strong>首选</strong> <code>qwen2.5-coder-32b</code> — 代码专项最强（HumanEval 92.7%）<br>
+          <strong>调试</strong> <code>deepseek-r1-distill-qwen-32b</code> — 推理强，复杂重构/排错领先
+        </p>
+      </div>
+      <div class="card">
+        <p><strong>复杂推理 / 数学 / 逻辑</strong></p>
+        <p style="font-size: 13px; line-height: 2;">
+          <strong>首选</strong> <code>qwq-32b</code> — 推理专用（数学/逻辑）<br>
+          <strong>备选</strong> <code>llama-3.3-70b-fp8-fast</code> — 70B 大参数，接近 GPT-4 级别
+        </p>
+      </div>
+      <div class="card">
+        <p><strong>Agent / 工具调用</strong></p>
+        <p style="font-size: 13px; line-height: 2;">
+          <strong>首选</strong> <code>nemotron-3-120b-a12b</code> — 企业级多智能体优化
+        </p>
+      </div>
+      <div class="card">
+        <p><strong>超大文档 / 长上下文</strong></p>
+        <p style="font-size: 13px; line-height: 2;">
+          <strong>首选</strong> <code>qwen3.8-27b</code> — 262K 上下文，免费模型中最长（也可用 gemma-4 256K / llama-4-scout 131K）
+        </p>
+      </div>
+      <div class="card">
+        <p><strong>向量嵌入 / RAG</strong></p>
+        <p style="font-size: 13px; line-height: 2;">
+          <strong>首选</strong> <code>bge-m3</code> — 通用首选，60K 上下文<br>
+          <strong>中文</strong> <code>qwen3-embedding-0.6b</code> — 中文场景更佳
+        </p>
+      </div>
+      <div class="card">
+        <p><strong>视觉理解 / 图片 / 语音</strong></p>
+        <p style="font-size: 13px; line-height: 2;">
+          <strong>看图</strong> <code>moondream3.1</code> — 免费视觉理解（也可用 gemma-4 / llama-4-scout）<br>
+          <strong>生图</strong> <code>flux-1-schnell</code> — 文章配图<br>
+          <strong>语音</strong> <code>whisper</code> 转文字，<code>melotts</code> 转语音
+        </p>
+      </div>
+    </div>
+
+    <p style="margin-top: 36px; font-size: 12px; color: var(--text-muted); text-align: center; line-height: 1.9;">
+      价格为 2026 年 8 月 Cloudflare Workers AI 官方定价。<br>
+      最后更新：2026年8月26日 14:00
+    </p>
+
+    <div class="doc-nav">
+      <a href="/docs/api-guide" class="prev"><span class="nav-caption">上一页</span><span class="nav-label">← API 调用指南</span></a>
+      <a href="/docs/cc-switch-guide" class="next"><span class="nav-caption">下一页</span><span class="nav-label">CC Switch 配置指南 →</span></a>
+    </div>
+
+      </div>
+    </div>
+
+    <footer class="site-footer">
+      <span>© 2026 W-ai-api</span>
+      <a href="https://github.com/jidanbings/W-ai-api" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path>
+        </svg>
+        GitHub
+      </a>
+    </footer>
+  </div>
+</div>
+
+<script>
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.querySelector('.sidebar-overlay').classList.toggle('open');
+}
+function toggleTheme() {
+  var html = document.documentElement;
+  var next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+}
+</script>
+</body>
+</html>

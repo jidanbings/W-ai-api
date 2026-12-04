@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CC Switch 配置指南 - W-ai-api</title>
+<link rel="icon" href="/web.ico">
+<script>
+(function(){
+  var t = localStorage.getItem('theme');
+  document.documentElement.setAttribute('data-theme', t || 'light');
+})();
+</script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --sidebar-bg: #f2f6fc;
+    --sidebar-border: #dbe4f0;
+    --sidebar-text: #334155;
+    --sidebar-text-hover: #1d4ed8;
+    --sidebar-text-active: #1d4ed8;
+    --sidebar-hover-bg: #e8eef8;
+    --sidebar-active-bg: #dbe7ff;
+    --sidebar-group-title: #2563eb;
+    --sidebar-width: 260px;
+
+    --bg: #ffffff;
+    --heading: #111827;
+    --text: #1f2937;
+    --text-secondary: #4b5563;
+    --text-muted: #9ca3af;
+    --accent: #2563eb;
+    --accent-deep: #1d4ed8;
+    --accent-hover: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --border: #e5e7eb;
+    --code-bg: #f3f4f6;
+
+    --method-post-bg: #eef2ff;
+    --method-post-text: #4f46e5;
+    --method-get-bg: #f0fdf4;
+    --method-get-text: #16a34a;
+
+    /* CC Switch 特有变量（浅色） */
+    --bg-card: #ffffff;
+    --bg-card-alt: #f1f5f9;
+    --accent-light: rgba(37,99,235,0.08);
+    --accent-gradient: linear-gradient(135deg, #1e3a8a, #2563eb, #3b82f6);
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -1px rgba(0,0,0,0.04);
+    --shadow-hover: 0 10px 25px -5px rgba(37,99,235,0.12), 0 8px 10px -6px rgba(37,99,235,0.06);
+    --radius: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --note-bg: #fffbeb;
+    --note-border: #f59e0b;
+    --note-text: #92400e;
+  }
+
+  [data-theme="dark"] {
+    --sidebar-bg: #0f1420;
+    --sidebar-border: #1c2536;
+    --sidebar-text: #94a3b8;
+    --sidebar-text-hover: #93c5fd;
+    --sidebar-text-active: #93c5fd;
+    --sidebar-hover-bg: #16203a;
+    --sidebar-active-bg: #17294d;
+    --sidebar-group-title: #60a5fa;
+
+    --bg: #0b0d11;
+    --heading: #f3f4f6;
+    --text: #d1d5db;
+    --text-secondary: #9ca3af;
+    --text-muted: #6b7280;
+    --accent: #3b82f6;
+    --accent-deep: #60a5fa;
+    --accent-hover: #60a5fa;
+    --accent-soft: #121c2e;
+    --border: #262a33;
+    --code-bg: #16181d;
+
+    --method-post-bg: #1e1b4b;
+    --method-post-text: #818cf8;
+    --method-get-bg: #052e16;
+    --method-get-text: #4ade80;
+
+    /* CC Switch 特有变量（深色） */
+    --bg-card: #16181d;
+    --bg-card-alt: #1c2536;
+    --accent-light: rgba(59,130,246,0.1);
+    --accent-gradient: linear-gradient(135deg, #1e3a8a, #2563eb, #3b82f6);
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.2);
+    --shadow: 0 1px 3px rgba(0,0,0,0.3);
+    --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.3);
+    --shadow-hover: 0 10px 25px -5px rgba(59,130,246,0.15);
+    --note-bg: #1e1a0a;
+    --note-border: #b8952e;
+    --note-text: #f0d78c;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.3s, color 0.3s;
+  }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { color: var(--accent-hover); }
+
+  /* ===== Topbar ===== */
+  .topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 52px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 20px;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .topbar-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    padding-left: 8px;
+  }
+  .topbar-back {
+    margin-right: auto;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    padding-left: 8px;
+    transition: color 0.2s;
+  }
+  .topbar-back:hover { color: var(--accent); }
+  .theme-toggle {
+    background: none;
+    border: none;
+    cursor: pointer;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    color: var(--text-secondary);
+    transition: all 0.2s;
+  }
+  .theme-toggle:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .theme-toggle svg { width: 18px; height: 18px; }
+  [data-theme="light"] .icon-sun { display: none; }
+  [data-theme="dark"] .icon-moon { display: none; }
+
+  /* ===== Sidebar ===== */
+  .sidebar {
+    position: fixed;
+    top: 52px;
+    left: 0;
+    width: var(--sidebar-width);
+    height: calc(100vh - 52px);
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--sidebar-border);
+    overflow-y: auto;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .sidebar-brand {
+    padding: 24px 24px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--sidebar-border);
+  }
+  .brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #2563eb, #60a5fa);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .sidebar-brand a {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent-deep);
+    letter-spacing: -0.3px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sidebar-brand a:hover { color: var(--accent-deep); }
+  .sidebar-brand small {
+    font-size: 12px;
+    color: var(--sidebar-group-title);
+    font-weight: 400;
+  }
+
+  .sidebar-nav { padding: 8px 0; flex: 1; }
+  .nav-group-title {
+    padding: 16px 24px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sidebar-group-title);
+    letter-spacing: 0.3px;
+  }
+  .nav-group a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 24px;
+    font-size: 14px;
+    color: var(--sidebar-text);
+    text-decoration: none;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .nav-group a .nav-icon {
+    font-size: 13px;
+    width: 18px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .nav-group a:hover {
+    color: var(--sidebar-text-hover);
+    background: var(--sidebar-hover-bg);
+  }
+  .nav-group a.active {
+    color: var(--sidebar-text-active);
+    background: var(--sidebar-active-bg);
+    border-left-color: var(--sidebar-text-active);
+    font-weight: 500;
+  }
+
+  /* ===== Main ===== */
+  .main { margin-left: var(--sidebar-width); flex: 1; min-height: 100vh; }
+  .container { max-width: 1220px; margin: 0 auto; padding: 48px 48px 100px; }
+
+  .doc-header { margin-bottom: 32px; }
+  .doc-header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    margin-bottom: 8px;
+    color: var(--heading);
+  }
+  .doc-header p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin: 0;
+  }
+
+  /* ===== Content ===== */
+  .section { margin-top: 32px; }
+  .section-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--heading);
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-title-sm {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--heading);
+    margin: 24px 0 10px;
+  }
+
+  p { color: var(--text-secondary); font-size: 14px; margin-bottom: 10px; }
+  p strong { color: var(--accent); font-weight: 600; }
+  code {
+    background: var(--accent-soft);
+    color: var(--accent-deep);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  }
+  hr { border: none; border-top: 1px solid var(--border); margin: 36px 0; }
+
+  .card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+  }
+  .info-row {
+    display: flex;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-label {
+    width: 100px;
+    flex-shrink: 0;
+    font-weight: 600;
+    color: var(--text-secondary);
+    font-size: 13px;
+  }
+  .info-value { flex: 1; color: var(--text-secondary); }
+
+  .endpoint {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 8px 0;
+  }
+  .method {
+    font-weight: 700;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+    flex-shrink: 0;
+  }
+  .method-post { background: var(--method-post-bg); color: var(--method-post-text); }
+  .method-get { background: var(--method-get-bg); color: var(--method-get-text); }
+  .endpoint-url {
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 13px;
+    color: var(--text);
+    word-break: break-all;
+    flex: 1;
+  }
+  .endpoint-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  /* ===== Code Block ===== */
+  .code-block {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 10px 0 14px;
+    overflow: hidden;
+  }
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    background: var(--code-bg);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .code-header .lang-label { font-weight: 600; letter-spacing: 0.3px; }
+  .copy-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .copy-btn:hover { background: var(--accent-soft); color: var(--accent-deep); }
+  .copy-btn.copied {
+    background: rgba(16,185,129,0.2);
+    border-color: #10b981;
+    color: #10b981;
+  }
+  .code-block pre {
+    padding: 16px;
+    overflow-x: auto;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text);
+    background: var(--bg);
+    margin: 0;
+  }
+  .code-block pre code {
+    background: none;
+    color: inherit;
+    padding: 0;
+    border-radius: 0;
+    font-size: inherit;
+  }
+
+  /* ===== DeepSeek 风格增强：上一/下一页 ===== */
+  .doc-layout { display: block; }
+  .doc-main { min-width: 0; }
+  .doc-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 52px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+  }
+  .doc-nav a {
+    flex: 0 1 50%;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    text-decoration: none;
+    color: var(--text-secondary);
+    transition: all .2s;
+  }
+  .doc-nav a:hover { border-color: var(--accent); background: var(--accent-light); }
+  .doc-nav .nav-caption { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; display: block; }
+  .doc-nav .nav-label { font-size: 14px; font-weight: 600; color: var(--text); }
+  .doc-nav a.next { text-align: right; margin-left: auto; }
+
+  /* ===== Footer ===== */
+  .site-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    padding: 14px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .site-footer a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .site-footer a:hover { color: var(--accent); }
+  .site-footer svg { width: 16px; height: 16px; }
+
+  /* ===== Mobile ===== */
+  .menu-toggle { display: none; }
+  .sidebar-overlay { display: none; }
+  @media (max-width: 768px) {
+    .topbar { padding-left: 8px; }
+    .menu-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      background: none;
+      border: none;
+      border-radius: 8px;
+      font-size: 17px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .menu-toggle:hover { background: var(--accent-soft); }
+    .sidebar {
+      transform: translateX(-100%);
+      transition: transform 0.25s ease;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .sidebar-overlay.open {
+      display: block;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 99;
+    }
+    .main { margin-left: 0; }
+    .container { padding: 56px 24px 90px; }
+    .endpoint { flex-wrap: wrap; }
+    .endpoint-desc { margin-left: auto; }
+    .doc-nav { flex-direction: column; }
+    .doc-nav a { flex: 1 1 auto; }
+    .doc-nav a.next { margin-left: 0; text-align: right; }
+  }
+
+  /* ===== CC Switch 特有样式（浅色化） ===== */
+  .section-title .step-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    background: var(--accent-gradient);
+    color: #fff;
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .section-title-sm .step-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .section-title-sm {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* 表格 */
+  .table-wrapper {
+    overflow-x: auto;
+    margin: 16px 0;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    box-shadow: var(--shadow-sm);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    min-width: 420px;
+  }
+  th, td {
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    background: var(--bg-card-alt);
+    font-weight: 600;
+    color: var(--text-muted);
+    font-size: 12px;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: var(--bg-card-alt); }
+  tr:hover td { background: var(--accent-light); }
+
+  /* 卡片（覆盖模板 .card，保留 hover 效果） */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px 28px;
+    margin: 16px 0;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+  }
+  .card:hover {
+    box-shadow: var(--shadow-hover);
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .card p:last-child { margin-bottom: 0; }
+
+  /* 代码块（浅色：header 用 --code-bg，pre 背景 var(--bg)） */
+  .code-wrapper {
+    position: relative;
+    margin: 16px 0;
+    border-radius: var(--radius-lg);
+    background: var(--code-bg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+  }
+  .code-wrapper .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: var(--code-bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .code-wrapper .code-lang {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .code-wrapper pre {
+    padding: 18px 20px;
+    margin: 0;
+    overflow-x: auto;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--text);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  .code-wrapper pre code {
+    background: none !important;
+    color: inherit !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    font-size: inherit !important;
+    font-weight: 400 !important;
+  }
+
+  /* 复制按钮 */
+  .copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--accent-soft);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11px;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-family: inherit;
+    transition: all 0.2s ease;
+    line-height: 1.6;
+  }
+  .copy-btn:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .copy-btn.copied {
+    background: #10b981;
+    border-color: #10b981;
+    color: #fff;
+  }
+  .copy-link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--accent-soft);
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 1px 10px;
+    margin-left: 6px;
+    font-size: 11px;
+    cursor: pointer;
+    color: var(--accent);
+    font-family: inherit;
+    transition: all 0.2s ease;
+    line-height: 1.8;
+  }
+  .copy-link-btn:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    text-decoration: none;
+  }
+  .copy-link-btn.copied {
+    background: #10b981;
+    color: #fff;
+  }
+
+  /* FAQ 折叠 */
+  .faq-item {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    margin-bottom: 10px;
+    overflow: hidden;
+    background: var(--bg-card);
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+  .faq-item:hover {
+    border-color: var(--accent);
+    box-shadow: var(--shadow);
+  }
+  .faq-item.open {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-md);
+  }
+  .faq-question {
+    width: 100%;
+    background: none;
+    border: none;
+    padding: 16px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--heading);
+    font-family: inherit;
+    transition: background 0.2s;
+    gap: 12px;
+  }
+  .faq-question:hover { background: var(--accent-soft); }
+  .faq-question .faq-arrow {
+    font-size: 14px;
+    color: var(--text-muted);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+  }
+  .faq-item.open .faq-question .faq-arrow {
+    transform: rotate(180deg);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .faq-answer {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1), padding 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    padding: 0 20px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .faq-item.open .faq-answer {
+    max-height: 300px;
+    padding: 0 20px 18px;
+  }
+
+  /* 列表与文本 */
+  strong { color: var(--text); font-weight: 600; }
+  li strong { color: var(--text); }
+  ul, ol { margin: 8px 0 16px 20px; }
+  li {
+    margin-bottom: 8px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  @media (max-width: 768px) {
+    table { min-width: 320px; }
+    .code-wrapper pre { padding: 14px 16px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="menu-toggle" onclick="toggleSidebar()" aria-label="菜单">☰</button>
+  <a class="topbar-back" href="/">← 返回首页</a>
+  <span class="topbar-title">CC Switch 配置指南</span>
+  <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="切换主题">
+    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+    </svg>
+    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </button>
+</header>
+<div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <a href="/docs/"><span class="brand-mark">W</span>W-ai-api</a>
+    <small>文档</small>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-group-title">快速开始</div>
+    <div class="nav-group">
+      <a href="/docs/api-guide"><span class="nav-icon">🔌</span>API 调用指南</a>
+      <a href="/docs/pricing"><span class="nav-icon">💰</span>模型定价</a>
+    </div>
+    <div class="nav-group-title">使用指南</div>
+    <div class="nav-group">
+      <a href="/docs/cc-switch-guide" class="active"><span class="nav-icon">⚙️</span>CC Switch 配置指南</a>
+    </div>
+  </nav>
+</aside>
+
+<div class="main">
+  <div class="container">
+    <div class="doc-header">
+      <h1>CC Switch 配置指南</h1>
+      <p>将 W-ai-api 接入 CC Switch 的完整步骤</p>
+    </div>
+
+    <div class="doc-layout">
+      <div class="doc-main">
+
+    <!-- ========== 准备工作 ========== -->
+    <div class="section" id="prep">
+      <h2 class="section-title">准备工作</h2>
+
+      <div class="section-title-sm"><span class="step-dot"></span> 1. 安装 CC Switch</div>
+      <p>下载安装：</p>
+      <ul>
+        <li><strong>Windows</strong>: <a href="https://github.com/farion1231/cc-switch/releases/download/v3.16.5/CC-Switch-v3.16.5-Windows.msi">CC-Switch-v3.16.5-Windows.msi</a></li>
+      </ul>
+      <p>其他平台请前往 <a href="https://github.com/farion1231/cc-switch/releases">GitHub Releases</a> 下载对应版本。</p>
+
+      <div class="section-title-sm"><span class="step-dot"></span> 2. 获取凭证</div>
+      <p>服务开通后，你会收到以下信息：</p>
+      <div class="table-wrapper">
+        <table>
+          <tr><th>信息</th><th>说明</th></tr>
+          <tr><td><strong>Base URL</strong></td><td><code>https://api.markbl.de5.net/v1</code> <button class="copy-link-btn" onclick="copyCode(this)" data-copy="https://api.markbl.de5.net/v1">复制</button></td></tr>
+          <tr><td><strong>API Key</strong></td><td>联系服务提供方获取（格式：<code>sk-wa-...</code>）</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <hr>
+
+    <!-- ========== 配置步骤 ========== -->
+    <div class="section" id="config">
+      <h2 class="section-title">配置步骤</h2>
+
+      <div class="section-title-sm"><span class="step-dot"></span> 第一步：添加 Provider</div>
+      <ol>
+        <li>启动 CC Switch，点击右上角 <strong>橙色加号（+）</strong> 按钮</li>
+        <li>在弹出的窗口中，下滑找到 <strong>API Key</strong> 输入框</li>
+        <li>填写以下内容：</li>
+      </ol>
+      <div class="table-wrapper">
+        <table>
+          <tr><th>字段</th><th>填写内容</th></tr>
+          <tr><td><strong>Name</strong></td><td><code>W-ai-api</code></td></tr>
+          <tr><td><strong>API Key</strong></td><td>你的 API Key</td></tr>
+        </table>
+      </div>
+
+      <div class="section-title-sm"><span class="step-dot"></span> 第二步：配置路由</div>
+      <div class="card">
+        <p style="font-weight: 600; color: var(--text); margin-bottom: 16px;">必须开启路由模式，否则无法正常使用。</p>
+        <div class="table-wrapper">
+          <table>
+            <tr><th>设置项</th><th>值</th></tr>
+            <tr><td><strong>启用路由</strong></td><td>开启</td></tr>
+            <tr>
+              <td><strong>请求地址</strong></td>
+              <td>
+                <div style="margin-bottom: 6px;"><strong>OpenAI 兼容：</strong><code>https://api.markbl.de5.net/v1/chat/completions</code> <button class="copy-link-btn" onclick="copyCode(this)" data-copy="https://api.markbl.de5.net/v1/chat/completions">复制</button></div>
+                <div><strong>Anthropic 兼容：</strong><code>https://api.markbl.de5.net/v1/messages</code> <button class="copy-link-btn" onclick="copyCode(this)" data-copy="https://api.markbl.de5.net/v1/messages">复制</button></div>
+              </td>
+            </tr>
+            <tr><td><strong>认证字段</strong></td><td><code>ANTHROPIC_AUTH_TOKEN</code>（默认值，无需修改）</td></tr>
+            <tr><td><strong>请求地址模式</strong></td><td>完整 URL</td></tr>
+          </table>
+        </div>
+      </div>
+      <p><strong>两种请求地址格式说明：</strong></p>
+      <div class="table-wrapper">
+        <table>
+          <tr><th>格式</th><th>请求地址</th><th>适用工具</th></tr>
+          <tr><td><strong>OpenAI 兼容格式</strong></td><td><code>https://api.markbl.de5.net/v1/chat/completions</code></td><td>Codex、Gemini CLI、OpenCode 等</td></tr>
+          <tr><td><strong>Anthropic 兼容格式</strong></td><td><code>https://api.markbl.de5.net/v1/messages</code></td><td>Claude Code、Claude Desktop 等</td></tr>
+        </table>
+      </div>
+
+      <div class="section-title-sm"><span class="step-dot"></span> 第三步：配置模型映射（推荐）</div>
+      <p>把你工具里的模型名映射到可用模型即可，参考以下示例：</p>
+      <div class="table-wrapper">
+        <table>
+          <tr><th>工具默认模型</th><th>映射到</th></tr>
+          <tr><td><code>claude-sonnet-4-20250514</code></td><td><code>llama-3.2-3b</code></td></tr>
+          <tr><td><code>gpt-4o</code></td><td><code>llama-3.2-3b</code></td></tr>
+          <tr><td><code>gpt-4-turbo</code></td><td><code>llama-3.2-3b</code></td></tr>
+          <tr><td><code>gpt-4</code></td><td><code>llama-3.2-3b</code></td></tr>
+        </table>
+      </div>
+      <p style="color: var(--text-muted); font-size: 13px;">其他 Claude 型号同样映射到 <code>llama-3.2-3b</code> 即可。</p>
+
+      <div class="section-title-sm"><span class="step-dot"></span> 第四步：保存并激活</div>
+      <p>点击 <strong>Save</strong> → 在 Provider 列表中点击 <strong>Activate</strong> 即可使用。</p>
+    </div>
+
+    <hr>
+
+    <!-- ========== 验证连接 ========== -->
+    <div class="section" id="verify">
+      <h2 class="section-title">验证连接</h2>
+      <div class="code-wrapper">
+        <div class="code-header">
+          <span class="code-lang">Shell</span>
+          <button class="copy-btn" onclick="copyCode(this)" data-copy='curl -X POST "https://api.markbl.de5.net/v1/chat/completions" -H "Content-Type: application/json" -H "Authorization: Bearer sk-wa-xxxxxxxxxxxx" -d "{\"model\":\"llama-3.2-3b\",\"messages\":[{\"role\":\"user\",\"content\":\"Hello!\"}]}"'>复制</button>
+        </div>
+        <pre><code class="code-block">curl -X POST "https://api.markbl.de5.net/v1/chat/completions" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer sk-wa-xxxxxxxxxxxx" \
+  -d '{"model":"llama-3.2-3b","messages":[{"role":"user","content":"Hello!"}]}'</code></pre>
+      </div>
+      <p>返回正常的 chat.completion 响应即配置成功。</p>
+    </div>
+
+    <hr>
+
+    <!-- ========== 注意事项 ========== -->
+    <div class="section" id="notice">
+      <h2 class="section-title">注意事项</h2>
+      <ul>
+        <li><strong>网络环境</strong>：确保机器可以访问 <code>api.markbl.de5.net</code>，如有需要可配置代理。</li>
+        <li><strong>CC Switch 版本</strong>：建议使用 v3.16.0 及以上版本，旧版本可能不支持部分路由功能。</li>
+        <li><strong>模型映射</strong>：如果工具请求的模型不在可用列表中，请先在映射表中添加对应关系，否则请求会失败。</li>
+        <li><strong>多个 Provider</strong>：可同时配置多个 Provider，通过路由规则灵活切换。</li>
+      </ul>
+    </div>
+
+    <hr>
+
+    <!-- ========== 常见问题 ========== -->
+    <div class="section" id="faq">
+      <h2 class="section-title">常见问题</h2>
+
+      <div class="faq-item">
+        <button class="faq-question">
+          <span>Q: API Key 认证失败？</span>
+          <span class="faq-arrow">▾</span>
+        </button>
+        <div class="faq-answer">重新复制粘贴 API Key，注意不要有多余空格，并确保 Key 处于有效期内。</div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-question">
+          <span>Q: 模型映射不生效？</span>
+          <span class="faq-arrow">▾</span>
+        </button>
+        <div class="faq-answer">确认目标模型名在可用模型列表中，检查 CC Switch 映射配置是否正确，并确保已保存并激活。</div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-question">
+          <span>Q: 如何切回官方 Provider？</span>
+          <span class="faq-arrow">▾</span>
+        </button>
+        <div class="faq-answer">在 CC Switch 列表中激活官方 Provider 即可，无需删除 W-ai-api 配置。</div>
+      </div>
+    </div>
+
+    <hr>
+
+    <!-- ========== 环境变量方式 ========== -->
+    <div class="section" id="env">
+      <h2 class="section-title">环境变量方式（无需 CC Switch）</h2>
+      <div class="code-wrapper">
+        <div class="code-header">
+          <span class="code-lang">Shell</span>
+          <button class="copy-btn" onclick="copyCode(this)" data-copy='export OPENAI_BASE_URL="https://api.markbl.de5.net/v1"\nexport OPENAI_API_KEY="sk-wa-xxxxxxxxxxxx"\n\n# Windows PowerShell\n$env:OPENAI_BASE_URL="https://api.markbl.de5.net/v1"\n$env:OPENAI_API_KEY="sk-wa-xxxxxxxxxxxx"'>复制</button>
+        </div>
+        <pre><code class="code-block"># macOS / Linux
+export OPENAI_BASE_URL="https://api.markbl.de5.net/v1"
+export OPENAI_API_KEY="sk-wa-xxxxxxxxxxxx"
+
+# Windows PowerShell
+$env:OPENAI_BASE_URL="https://api.markbl.de5.net/v1"
+$env:OPENAI_API_KEY="sk-wa-xxxxxxxxxxxx"</code></pre>
+      </div>
+    </div>
+
+    <div class="doc-nav">
+      <a href="/docs/pricing" class="prev"><span class="nav-caption">上一页</span><span class="nav-label">← 模型定价</span></a>
+    </div>
+
+      </div>
+    </div>
+
+    <footer class="site-footer">
+      <span>© 2026 W-ai-api</span>
+      <a href="https://github.com/jidanbings/W-ai-api" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path>
+        </svg>
+        GitHub
+      </a>
+    </footer>
+  </div>
+</div>
+
+<script>
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.querySelector('.sidebar-overlay').classList.toggle('open');
+}
+function toggleTheme() {
+  var html = document.documentElement;
+  var next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+}
+function copyCode(btn) {
+  var text = btn.getAttribute('data-copy');
+  if (!text) {
+    var block = btn.closest('.code-wrapper, .code-block');
+    text = block ? block.querySelector('pre code').textContent : '';
+  }
+  text = text.replace(/\\n/g, '\n');
+  navigator.clipboard.writeText(text).then(function() {
+    btn.textContent = '已复制';
+    btn.classList.add('copied');
+    setTimeout(function() {
+      btn.textContent = '复制';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
+(function() {
+  // ===== FAQ Accordion =====
+  document.querySelectorAll('.faq-question').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      this.parentElement.classList.toggle('open');
+    });
+  });
+})();
+</script>
+</body>
+</html>
