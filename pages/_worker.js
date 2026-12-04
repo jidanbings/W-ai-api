@@ -1577,7 +1577,7 @@ async function handleV1Proxy(request, env, ctx) {
 			if (seen.has(path)) continue;
 			// 仅暴露 Cloudflare 目录内的模型；自定义映射到外部模型的由外部服务商负责
 			if (!catalogPaths[path] && !modelData[path]) continue;
-			if (!isModelEnabled(enabledModels, path)) continue;
+			if (!isModelEnabled(enabledModels, path, modelData)) continue;
 			seen.add(path);
 
 			const meta = modelData[path] || {};
@@ -2264,24 +2264,42 @@ function sanitizeOpenAIStream(rawBody) {
 //   1. 完整 @cf/... 路径 → 直接使用（即使目录尚未同步也放行，保证可用性）
 //   2. 目录推导出的 ID（如 llama-3.1-8b-instruct）→ 对应 @cf 路径
 //   3. 后台自定义映射可覆盖上述两者
-//   4. 命中后需未被显式禁用
+//   4. 付费专属模型一律拒绝（免费账号调用必然 403）
+//   5. 命中后需未被显式禁用
 async function resolveModelName(model, env) {
 	const enabledModels = await getEnabledModels(env);
 
+	// 读取目录元数据用于付费判定；目录不可用时降级为 null（不拦截，交由上游报错）
+	let modelData = {};
+	try {
+		const catalog = await getModelCatalog(env);
+		modelData = catalog.modelData || {};
+	} catch (e) {
+		modelData = {};
+	}
+
 	// @cf/ 完整路径直通：目录未同步时也能正常调用（否则整站不可用）
 	if (typeof model === 'string' && model.startsWith('@cf/')) {
-		return isModelEnabled(enabledModels, model) ? model : null;
+		return isModelEnabled(enabledModels, model, modelData) ? model : null;
 	}
 
 	const combinedMap = await getCombinedModelMap(env);
 	const path = combinedMap[model];
 	if (!path) return null;                 // 未知 ID → 拒绝
-	return isModelEnabled(enabledModels, path) ? path : null;
+	return isModelEnabled(enabledModels, path, modelData) ? path : null;
 }
 
 // 启用判定：显式 false 表示禁用；目录模型默认启用（未记录即视为启用），
 // 仅 Paid 专属模型默认关闭，避免 Free 计划调用必然 403。
-function isModelEnabled(enabledModels, path) {
+// 启用判定：
+//   1. 付费专属模型（require_workers_paid）一律不可用 —— 免费账号调用必然 403
+//   2. 显式写入 false 表示禁用
+//   3. 其余（未显式配置）默认启用
+function isModelEnabled(enabledModels, path, modelData) {
+	// 付费专属：直接拒绝，避免免费账号踩 403
+	const meta = modelData && modelData[path];
+	if (meta && meta.paidOnly) return false;
+
 	if (enabledModels && Object.prototype.hasOwnProperty.call(enabledModels, path)) {
 		return !!enabledModels[path];
 	}

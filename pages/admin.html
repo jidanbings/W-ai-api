@@ -3762,7 +3762,10 @@
 					_mappingRowsData.push({
 						type: 'row', path, task, aliases, requestName,
 						note: modelNotes[requestName] || modelNotes[path] || '',
-						isEnabled: !(path in enabledModels) || !!enabledModels[path]
+						isPaidOnly: !!(modelCatalog[path] && modelCatalog[path].paidOnly),
+						isEnabled: !!(modelCatalog[path] && modelCatalog[path].paidOnly)
+							? false
+							: (!(path in enabledModels) || !!enabledModels[path])
 					});
 				});
 			});
@@ -3831,8 +3834,10 @@
 					} else {
 						actionCell = '<button class="btn btn-secondary" style="padding:4px 10px; font-size:11px; border-radius:6px;" onclick="prefillAlias(\'' + encodedPath + '\')" title="以此模型为目标新增/修改别名">设别名</button>';
 					}
-					// 状态列：启用/禁用切换（默认启用，禁用时写显式标记）
-					const statusCell = '<button class="btn ' + (d.isEnabled ? 'btn-primary' : 'btn-secondary') + '" style="padding:4px 12px; font-size:11px; border-radius:6px;' + (d.isEnabled ? '' : ' color:var(--text-muted);') + '" onclick="toggleModelEnabled(\'' + encodedPath + '\')" title="点击切换启用状态">' + (d.isEnabled ? '✅ 已启用' : '⛔ 已禁用') + '</button>';
+					// 状态列：付费专属 → 不可启用；否则启用/禁用切换（默认启用，禁用时写显式标记）
+					const statusCell = meta.paidOnly
+						? '<button class="btn btn-secondary" disabled style="padding:4px 12px; font-size:11px; border-radius:6px; color:#ef4444; cursor:not-allowed;" title="该模型需要 Workers Paid 计划，免费账号调用会返回 403">🇴 需付费</button>'
+						: '<button class="btn ' + (d.isEnabled ? 'btn-primary' : 'btn-secondary') + '" style="padding:4px 12px; font-size:11px; border-radius:6px;' + (d.isEnabled ? '' : ' color:var(--text-muted);') + '" onclick="toggleModelEnabled(\'' + encodedPath + '\')" title="点击切换启用状态">' + (d.isEnabled ? '✅ 已启用' : '⛔ 已禁用') + '</button>';
 					tr.innerHTML = '<td><code style="cursor: pointer;" title="点击复制" onclick="copyModelId(\'' + encodedPath + '\')">' + escapeHtml(d.path) + '</code>' + (paidBadge ? ' ' + paidBadge : '') + '</td>'
 						+ '<td>' + (aliasBadges || '<span style="color:var(--text-muted); font-size:12px;">—</span>') + (noAliasWarn ? ' ' + noAliasWarn : '') + '</td>'
 						+ '<td>' + statusCell + '</td>'
